@@ -13,6 +13,8 @@
   var btnShowPanel = document.getElementById('btnShowPanel');
   var btnRefresh = document.getElementById('btnRefresh');
   var btnReset = document.getElementById('btnReset');
+  var tabBar = document.getElementById('tabBar');
+  var chartPanel = document.querySelector('.panel-chart');
 
   var chart = null;
   var expandedKeys = {};
@@ -335,8 +337,51 @@
   btnShowPanel.addEventListener('click', showPanel);
   btnReset.addEventListener('click', resetToExample);
 
+  // ---- Mobile tabs ----
+
+  function isMobile() {
+    return window.getComputedStyle(tabBar).display !== 'none';
+  }
+
+  function switchTab(tab) {
+    var btns = tabBar.querySelectorAll('.tab-btn');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('active', btns[i].getAttribute('data-tab') === tab);
+    }
+    if (tab === 'text') {
+      editorPanel.classList.remove('mobile-hidden');
+      chartPanel.classList.add('mobile-hidden');
+    } else {
+      chartInput.blur();
+      editorPanel.classList.add('mobile-hidden');
+      chartPanel.classList.remove('mobile-hidden');
+      setTimeout(function () { if (chart) chart.render(); }, 50);
+    }
+  }
+
+  tabBar.addEventListener('click', function (e) {
+    var btn = e.target.closest('.tab-btn');
+    if (!btn) return;
+    switchTab(btn.getAttribute('data-tab'));
+  });
+
+  function applyMobileDefaults() {
+    if (isMobile()) {
+      editorPanel.classList.remove('collapsed');
+      chartPanel.classList.add('mobile-hidden');
+    } else {
+      editorPanel.classList.remove('mobile-hidden');
+      chartPanel.classList.remove('mobile-hidden');
+    }
+  }
+
+  window.addEventListener('resize', applyMobileDefaults);
+
+  // ---- Boot ----
+
   orgChartEl.innerHTML = '';
   chartError.classList.add('hidden');
   loadExpandedState();
+  applyMobileDefaults();
   init();
 })();

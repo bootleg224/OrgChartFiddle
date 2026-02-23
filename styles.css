@@ -229,3 +229,81 @@ body {
 .chart-error.hidden {
   display: none;
 }
+
+/* ----- Tab bar (mobile only) ----- */
+.tab-bar {
+  display: none;
+  flex-shrink: 0;
+  height: 36px;
+  border-bottom: var(--border);
+  background: var(--bg-panel);
+}
+
+.tab-btn {
+  flex: 1;
+  height: 100%;
+  padding: 0;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.tab-btn:hover {
+  color: var(--text);
+}
+
+.tab-btn.active {
+  color: var(--text);
+  border-bottom-color: #2563eb;
+}
+
+/* ----- Responsive: small viewports ----- */
+@media (max-width: 768px) {
+  .tab-bar {
+    display: flex;
+  }
+
+  .main {
+    flex-direction: column;
+    position: relative;
+  }
+
+  .panel-editor,
+  .panel-chart {
+    position: absolute;
+    inset: 0;
+    width: 100% !important;
+    border-right: none;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    transition: none;
+  }
+
+  .panel-editor {
+    z-index: 2;
+  }
+
+  .panel-chart {
+    z-index: 1;
+  }
+
+  .panel-editor.mobile-hidden,
+  .panel-chart.mobile-hidden {
+    z-index: 0;
+    visibility: hidden;
+    pointer-events: none !important;
+  }
+
+  .panel-editor .panel-header .btn--icon,
+  .panel-chart .panel-header .btn--icon {
+    display: none !important;
+  }
+}
