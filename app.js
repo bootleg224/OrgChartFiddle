@@ -11,10 +11,9 @@
   var editorPanel = document.getElementById('editorPanel');
   var btnTogglePanel = document.getElementById('btnTogglePanel');
   var btnShowPanel = document.getElementById('btnShowPanel');
+  var btnRefresh = document.getElementById('btnRefresh');
   var btnReset = document.getElementById('btnReset');
 
-  var debounceTimer = null;
-  var DEBOUNCE_MS = 400;
   var chart = null;
   var expandedKeys = {};
 
@@ -69,7 +68,7 @@
       expandedKeys = {};
       state.allNodes.forEach(function (node) {
         var key = node.data._stableKey;
-        if (key && node.data._expanded === true && node.children && node.children.length > 0) {
+        if (key && node.data._expanded === true) {
           expandedKeys[key] = true;
         }
       });
@@ -169,34 +168,19 @@
 
   // ---- Render ----
 
-  var isReapplying = false;
-
-  function applyExpandedAfterRender() {
-    if (!chart || isReapplying) return;
-    if (Object.keys(expandedKeys).length === 0) return;
-    try {
-      var state = chart.getChartState();
-      if (!state || !state.allNodes) return;
-      var changed = false;
-      state.allNodes.forEach(function (node) {
-        var key = node.data._stableKey;
-        if (key && expandedKeys[key] && node.data._expanded !== true) {
-          node.data._expanded = true;
-          changed = true;
-        }
-      });
-      if (changed) {
-        isReapplying = true;
-        chart.render();
-        isReapplying = false;
-      }
-    } catch (e) { isReapplying = false; }
-  }
-
   function renderChart(flatData) {
     hideChartError();
     captureExpandedFromChart();
     orgChartEl.innerHTML = '';
+
+    var hasExpandedState = Object.keys(expandedKeys).length > 0;
+    if (hasExpandedState) {
+      flatData.forEach(function (node) {
+        if (expandedKeys[node._stableKey]) {
+          node._expanded = true;
+        }
+      });
+    }
 
     chart = new d3.OrgChart()
       .container('#orgChart')
@@ -212,6 +196,9 @@
       .pagingStep(200)
       .initialZoom(0.9)
       .initialExpandLevel(1)
+      .onExpandOrCollapse(function () {
+        setTimeout(captureExpandedFromChart, 50);
+      })
       .nodeContent(function (d) {
         var data = d.data;
         var title = data.title ? escapeHtml(data.title) : '';
@@ -248,8 +235,6 @@
         '</div>';
       })
       .render();
-
-    applyExpandedAfterRender();
   }
 
   // ---- Auto-save + update ----
@@ -259,8 +244,10 @@
   }
 
   function tryUpdateChart() {
-    var raw = chartInput.value.trim();
+    var currentText = chartInput.value;
     autoSave();
+    if (currentText === lastRenderedText) return;
+    var raw = currentText.trim();
     if (!raw) {
       setStatus(false, 'Empty');
       showChartError('Enter your org chart. Use the format: Job Title (Person Name), with leading dashes for depth.');
@@ -277,13 +264,9 @@
       showChartError('Use one line per person: "Title (Name)" for the root, "- Title (Name)" for direct reports, "-- Title (Name)" for the next level, and so on.');
       return;
     }
+    lastRenderedText = currentText;
     setStatus(true, 'Saved');
     renderChart(flatData);
-  }
-
-  function debouncedUpdate() {
-    if (debounceTimer) clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(tryUpdateChart, DEBOUNCE_MS);
   }
 
   // ---- Panel toggle ----
@@ -339,15 +322,18 @@
 
   // ---- Events ----
 
-  chartInput.addEventListener('input', debouncedUpdate);
-  chartInput.addEventListener('paste', function () { setTimeout(debouncedUpdate, 0); });
+  var lastRenderedText = '';
+
+  chartInput.addEventListener('input', function () {
+    if (chartInput.value !== lastRenderedText) {
+      setStatus(false, 'Unsaved');
+    }
+  });
+  chartInput.addEventListener('blur', tryUpdateChart);
+  btnRefresh.addEventListener('click', function () { chartInput.blur(); });
   btnTogglePanel.addEventListener('click', hidePanel);
   btnShowPanel.addEventListener('click', showPanel);
   btnReset.addEventListener('click', resetToExample);
-
-  orgChartEl.addEventListener('click', function () {
-    setTimeout(captureExpandedFromChart, 300);
-  });
 
   orgChartEl.innerHTML = '';
   chartError.classList.add('hidden');
